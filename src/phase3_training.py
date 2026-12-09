@@ -123,7 +123,7 @@ def _generate_anatomical_hand(gesture: str, rng: np.random.Generator) -> np.ndar
 def build_or_load_dataset(
     raw_dir: str = "data/raw",
     processed_csv: str = "data/processed/hand_landmarks_dataset.csv",
-    synth_per_class: int = 12,
+    synth_per_class: int = 120,
     seed: int = 42,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Construit les jeux Train/Test à partir des captures réelles augmentées + repères anatomiques."""
@@ -186,7 +186,7 @@ def build_or_load_dataset(
     for vec, lbl in zip(Xr_tr, yr_tr):
         aug_X_list.append(vec)
         aug_y_list.append(lbl)
-        for a_vec in _augment_feature_vector(vec, rng, n_aug=40):
+        for a_vec in _augment_feature_vector(vec, rng, n_aug=16):
             aug_X_list.append(a_vec)
             aug_y_list.append(lbl)
 
