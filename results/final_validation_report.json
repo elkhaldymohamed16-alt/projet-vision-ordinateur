@@ -1,0 +1,14 @@
+{
+  "status": "PASSED",
+  "best_model": "SVM (RBF + StandardScaler)",
+  "predictions_samples": [
+    {
+      "file": "sample_aucune_main.jpg",
+      "hand_detected": false,
+      "gesture": "aucune_main",
+      "confidence": 0.0,
+      "latency_ms": 54.63,
+      "output_image": "results/predictions/pred_sample_aucune_main.jpg"
+    }
+  ]
+}

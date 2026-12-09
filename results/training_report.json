@@ -1,0 +1,75 @@
+{
+  "best_model": "SVM (RBF + StandardScaler)",
+  "classes": [
+    "poing",
+    "paume",
+    "victoire",
+    "pouce_leve",
+    "ok"
+  ],
+  "dataset_size": 1750,
+  "test_size": 350,
+  "models_comparison": {
+    "SVM (RBF + StandardScaler)": {
+      "cv_accuracy_mean": 1.0,
+      "cv_accuracy_std": 0.0,
+      "test_accuracy": 1.0,
+      "test_f1_weighted": 1.0,
+      "train_time_ms": 2654.99,
+      "inference_ms_per_sample": 0.2037
+    },
+    "Random Forest (200 arbres)": {
+      "cv_accuracy_mean": 0.9971,
+      "cv_accuracy_std": 0.0014,
+      "test_accuracy": 0.9971,
+      "test_f1_weighted": 0.9971,
+      "train_time_ms": 5092.69,
+      "inference_ms_per_sample": 0.2235
+    }
+  },
+  "classification_report": {
+    "ok": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 70.0
+    },
+    "paume": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 70.0
+    },
+    "poing": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 70.0
+    },
+    "pouce_leve": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 70.0
+    },
+    "victoire": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 70.0
+    },
+    "accuracy": 1.0,
+    "macro avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 350.0
+    },
+    "weighted avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 350.0
+    }
+  }
+}
