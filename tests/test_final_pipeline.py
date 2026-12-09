@@ -8,6 +8,7 @@ import json
 import unittest
 from pathlib import Path
 
+import cv2
 import joblib
 import numpy as np
 
@@ -47,14 +48,20 @@ class TestFinalVisionPipeline(unittest.TestCase):
             self.assertTrue(Path(fpath).exists(), f"Fichier livrable manquant : {fpath}")
 
     def test_02_phase1_preprocessing_lighting_robustness(self) -> None:
-        prep = FramePreprocessor(target_size=(640, 480), apply_clahe=True)
-        dark_frame = np.random.randint(5, 35, (1080, 1920, 3), dtype=np.uint8)
-        result = prep.preprocess(dark_frame)
+        prep_clahe = FramePreprocessor(target_size=(640, 480), apply_clahe=True)
+        prep_raw = FramePreprocessor(target_size=(640, 480), apply_clahe=False)
 
-        self.assertEqual(result["resized_bgr"].shape, (480, 640, 3))
-        self.assertEqual(result["gray"].shape, (480, 640))
-        self.assertEqual(result["rgb"].shape, (480, 640, 3))
-        self.assertGreater(float(result["gray"].std()), float(dark_frame[:, :, 0].std()))
+        # Image sombre mais structuree (forme faible contraste sur fond sombre)
+        dark_frame = np.full((1080, 1920, 3), 15, dtype=np.uint8)
+        cv2.circle(dark_frame, (960, 540), 260, (35, 35, 35), -1)
+
+        res_clahe = prep_clahe.preprocess(dark_frame)
+        res_raw = prep_raw.preprocess(dark_frame)
+
+        self.assertEqual(res_clahe["resized_bgr"].shape, (480, 640, 3))
+        self.assertEqual(res_clahe["gray"].shape, (480, 640))
+        self.assertEqual(res_clahe["rgb"].shape, (480, 640, 3))
+        self.assertGreater(float(res_clahe["gray"].std()), float(res_raw["gray"].std()))
 
     def test_03_phase2_landmark_invariance(self) -> None:
         rng = np.random.default_rng(123)

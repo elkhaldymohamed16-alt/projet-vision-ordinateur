@@ -15,16 +15,16 @@
       "cv_accuracy_std": 0.0,
       "test_accuracy": 1.0,
       "test_f1_weighted": 1.0,
-      "train_time_ms": 2654.99,
-      "inference_ms_per_sample": 0.2037
+      "train_time_ms": 1856.7,
+      "inference_ms_per_sample": 0.2185
     },
     "Random Forest (200 arbres)": {
       "cv_accuracy_mean": 0.9971,
       "cv_accuracy_std": 0.0014,
       "test_accuracy": 0.9971,
       "test_f1_weighted": 0.9971,
-      "train_time_ms": 5092.69,
-      "inference_ms_per_sample": 0.2235
+      "train_time_ms": 5210.87,
+      "inference_ms_per_sample": 0.2236
     }
   },
   "classification_report": {
