@@ -283,7 +283,7 @@ def train_and_evaluate(
     artifact = {
         "model": best_model,
         "model_name": best_name,
-        "classes": GESTURE_CLASSES,
+        "classes": list(best_model.classes_),
         "feature_dim": 42,
     }
     joblib.dump(artifact, model_output_path)
@@ -333,7 +333,7 @@ def train_and_evaluate(
 
     summary = {
         "best_model": best_name,
-        "classes": GESTURE_CLASSES,
+        "classes": list(best_model.classes_),
         "dataset_size": int(len(X_train) + len(X_test)),
         "test_size": int(len(X_test)),
         "models_comparison": comparison_results,

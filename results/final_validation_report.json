@@ -7,15 +7,15 @@
       "hand_detected": false,
       "gesture": "aucune_main",
       "confidence": 0.0,
-      "latency_ms": 60.38,
+      "latency_ms": 64.3,
       "output_image": "results/predictions/pred_sample_aucune_main.jpg"
     },
     {
       "file": "sample_ok.jpg",
       "hand_detected": true,
-      "gesture": "poing",
+      "gesture": "ok",
       "confidence": 1.0,
-      "latency_ms": 125.16,
+      "latency_ms": 139.93,
       "output_image": "results/predictions/pred_sample_ok.jpg"
     },
     {
@@ -23,15 +23,15 @@
       "hand_detected": true,
       "gesture": "paume",
       "confidence": 1.0,
-      "latency_ms": 124.38,
+      "latency_ms": 124.35,
       "output_image": "results/predictions/pred_sample_paume.jpg"
     },
     {
       "file": "sample_poing.jpg",
       "hand_detected": true,
-      "gesture": "victoire",
+      "gesture": "poing",
       "confidence": 1.0,
-      "latency_ms": 119.27,
+      "latency_ms": 120.46,
       "output_image": "results/predictions/pred_sample_poing.jpg"
     },
     {
@@ -39,15 +39,15 @@
       "hand_detected": true,
       "gesture": "pouce_leve",
       "confidence": 0.99,
-      "latency_ms": 121.22,
+      "latency_ms": 121.47,
       "output_image": "results/predictions/pred_sample_pouce_leve.jpg"
     },
     {
       "file": "sample_victoire.jpg",
       "hand_detected": true,
-      "gesture": "ok",
+      "gesture": "victoire",
       "confidence": 1.0,
-      "latency_ms": 107.91,
+      "latency_ms": 136.2,
       "output_image": "results/predictions/pred_sample_victoire.jpg"
     }
   ]
