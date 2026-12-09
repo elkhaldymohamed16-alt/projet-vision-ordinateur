@@ -71,7 +71,7 @@ class TestFinalVisionPipeline(unittest.TestCase):
         shifted_scaled = (base_lms * 2.5) + np.array([12.0, -7.5, 3.2], dtype=np.float32)
         vec_transformed = HandFeatureExtractor.normalize_landmarks(shifted_scaled)
 
-        self.assertEqual(vec_original.shape, (63,))
+        self.assertEqual(vec_original.shape, (42,))
         np.testing.assert_allclose(vec_original, vec_transformed, atol=1e-5)
 
     def test_04_phase3_model_performance(self) -> None:
@@ -84,7 +84,7 @@ class TestFinalVisionPipeline(unittest.TestCase):
 
         artifact = joblib.load("models/gesture_classifier.joblib")
         self.assertEqual(artifact["classes"], GESTURE_CLASSES)
-        self.assertEqual(artifact["feature_dim"], 63)
+        self.assertEqual(artifact["feature_dim"], 42)
 
     def test_05_phase4_end_to_end_inference_and_latency(self) -> None:
         records = self.recognizer.predict_batch(

@@ -1,12 +1,6 @@
 """
 Phase 3 : Apprentissage / Entraînement (Learning)
 Sujet 1 : Hand Gesture Recognition (Image / Vidéo)
-
-Conformément au cahier des charges :
-- Entraînement de classifieurs SVM et Random Forest sous Scikit-Learn
-  sur les coordonnées normalisées des 21 points clés (63 caractéristiques).
-- Évaluation comparative (Accuracy, Precision, Recall, F1-Score, Cross-Validation)
-  et sauvegarde du meilleur modèle + graphiques dans results/.
 """
 
 import json
@@ -41,134 +35,105 @@ from src.phase2_feature_extraction import HandFeatureExtractor
 GESTURE_CLASSES: List[str] = ["poing", "paume", "victoire", "pouce_leve", "ok"]
 
 
-def _rotate_landmarks_3d(
-    landmarks: np.ndarray, rx: float, ry: float, rz: float
-) -> np.ndarray:
-    """Applique une rotation 3D réaliste (pitch, yaw, roll) aux 21 repères de la main."""
-    cx, sx = np.cos(rx), np.sin(rx)
-    cy, sy = np.cos(ry), np.sin(ry)
-    cz, sz = np.cos(rz), np.sin(rz)
-
-    rot_x = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]], dtype=np.float32)
-    rot_y = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]], dtype=np.float32)
-    rot_z = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]], dtype=np.float32)
-
-    rot = rot_z @ rot_y @ rot_x
-    return landmarks @ rot.T
+def _rotate_2d(pts: np.ndarray, theta: float) -> np.ndarray:
+    c, s = np.cos(theta), np.sin(theta)
+    rot = np.array([[c, -s], [s, c]], dtype=np.float32)
+    return pts @ rot.T
 
 
 def _generate_anatomical_hand(gesture: str, rng: np.random.Generator) -> np.ndarray:
-    """
-    Génère un squelette anatomique réaliste de 21 points clés MediaPipe (21, 3)
-    avec variabilité morphologique, flexion partielle et bruit de détection caméra.
-    """
-    pts = np.zeros((21, 3), dtype=np.float32)
+    """Génère un squelette 2D réaliste aligné sur les repères MediaPipe Hands."""
+    pts = np.zeros((21, 2), dtype=np.float32)
 
-    palm_scale = rng.uniform(0.80, 1.20)
-    pts[0] = [0.0, 0.0, 0.0]
-    pts[1] = [-0.18 * palm_scale, -0.08 * palm_scale, 0.01]
-    pts[5] = [-0.14 * palm_scale, -0.35 * palm_scale, 0.00]
-    pts[9] = [-0.04 * palm_scale, -0.38 * palm_scale, 0.00]
-    pts[13] = [0.06 * palm_scale, -0.36 * palm_scale, 0.00]
-    pts[17] = [0.15 * palm_scale, -0.32 * palm_scale, 0.01]
+    w_scale = rng.uniform(0.85, 1.15)
+    h_scale = rng.uniform(0.85, 1.15)
 
-    configs = {
-        "paume": {
-            "thumb": (1.00, -0.22, -0.02),
-            "index": (1.00, -0.07, -0.01),
-            "middle": (1.05, 0.00, -0.01),
-            "ring": (0.98, 0.06, -0.01),
-            "pinky": (0.92, 0.12, -0.01),
-        },
-        "poing": {
-            "thumb": (0.38, 0.07, -0.09),
-            "index": (0.16, 0.01, -0.10),
-            "middle": (0.14, 0.00, -0.11),
-            "ring": (0.15, -0.01, -0.10),
-            "pinky": (0.17, -0.02, -0.09),
-        },
-        "victoire": {
-            "thumb": (0.40, 0.08, -0.08),
-            "index": (1.00, -0.10, -0.01),
-            "middle": (1.02, 0.09, -0.01),
-            "ring": (0.18, -0.01, -0.10),
-            "pinky": (0.19, -0.02, -0.09),
-        },
-        "pouce_leve": {
-            "thumb": (1.05, -0.12, -0.02),
-            "index": (0.18, 0.02, -0.10),
-            "middle": (0.16, 0.01, -0.10),
-            "ring": (0.16, 0.00, -0.10),
-            "pinky": (0.17, -0.01, -0.09),
-        },
-        "ok": {
-            "thumb": (0.60, 0.05, -0.06),
-            "index": (0.50, -0.04, -0.06),
-            "middle": (0.98, 0.02, -0.01),
-            "ring": (0.95, 0.07, -0.01),
-            "pinky": (0.90, 0.12, -0.01),
-        },
-    }
+    pts[0] = [0.0, 0.0]
+    pts[1] = [-0.14 * w_scale, -0.07 * h_scale]
+    pts[5] = [-0.12 * w_scale, -0.36 * h_scale]
+    pts[9] = [-0.03 * w_scale, -0.39 * h_scale]
+    pts[13] = [0.05 * w_scale, -0.37 * h_scale]
+    pts[17] = [0.13 * w_scale, -0.33 * h_scale]
 
-    cfg = configs[gesture]
-    flex_jitter = rng.uniform(0.84, 1.12)
+    if gesture == "paume":
+        # 5 doigts ouverts et tendus vers le haut
+        pts[2] = [-0.23 * w_scale, -0.17 * h_scale]
+        pts[3] = [-0.30 * w_scale, -0.27 * h_scale]
+        pts[4] = [-0.36 * w_scale, -0.36 * h_scale]
+        specs = [
+            (5, -0.05, 0.36),
+            (9, 0.00, 0.41),
+            (13, 0.04, 0.38),
+            (17, 0.08, 0.31),
+        ]
+        for mcp, sp_x, length in specs:
+            seg = (length / 3.0) * rng.uniform(0.9, 1.1)
+            for s in range(1, 4):
+                pts[mcp + s] = pts[mcp + s - 1] + [sp_x / 3.0, -seg]
 
-    ext, sp_x, z_c = cfg["thumb"]
-    ext *= flex_jitter
-    if gesture == "pouce_leve":
-        pts[2] = pts[1] + np.array([-0.06, -0.12 * ext, z_c * 0.4])
-        pts[3] = pts[2] + np.array([-0.03, -0.14 * ext, z_c * 0.7])
-        pts[4] = pts[3] + np.array([-0.01, -0.14 * ext, z_c])
-    else:
-        pts[2] = pts[1] + np.array([sp_x * 0.45, -0.10 * ext, z_c * 0.4])
-        pts[3] = pts[2] + np.array([sp_x * 0.40, -0.10 * ext, z_c * 0.7])
-        pts[4] = pts[3] + np.array([sp_x * 0.35, -0.09 * ext, z_c])
+    elif gesture == "poing":
+        # 4 doigts repliés dans la paume, pouce rabattu devant
+        pts[2] = [-0.18 * w_scale, -0.18 * h_scale]
+        pts[3] = [-0.10 * w_scale, -0.25 * h_scale]
+        pts[4] = [-0.02 * w_scale, -0.24 * h_scale]
+        for mcp in (5, 9, 13, 17):
+            pts[mcp + 1] = pts[mcp] + [0.0, -0.08 * h_scale]
+            pts[mcp + 2] = pts[mcp] + [0.0, 0.03 * h_scale]
+            pts[mcp + 3] = pts[mcp] + [0.0, 0.11 * h_scale]
 
-    finger_specs = [
-        ("index", 5, 0.36),
-        ("middle", 9, 0.40),
-        ("ring", 13, 0.37),
-        ("pinky", 17, 0.31),
-    ]
-    for name, mcp_idx, full_len in finger_specs:
-        ext, sp_x, z_c = cfg[name]
-        f_ext = ext * rng.uniform(0.82, 1.15)
-        seg_len = (full_len / 3.0) * rng.uniform(0.88, 1.12)
-        for step in range(1, 4):
-            idx = mcp_idx + step
-            if f_ext > 0.68:
-                dy = -seg_len * f_ext
-                dx = sp_x / 3.0
-                dz = z_c * (step / 3.0)
-            else:
-                dy = -seg_len * 0.25 if step == 1 else seg_len * 0.28
-                dx = sp_x * 0.2
-                dz = z_c * (step / 2.5)
-            pts[idx] = pts[idx - 1] + np.array([dx, dy, dz], dtype=np.float32)
+    elif gesture == "victoire":
+        # Index et majeur levés en V, annulaire et auriculaire repliés
+        pts[2] = [-0.16 * w_scale, -0.17 * h_scale]
+        pts[3] = [-0.07 * w_scale, -0.24 * h_scale]
+        pts[4] = [0.01 * w_scale, -0.22 * h_scale]
+        for mcp, sp_x, length in [(5, -0.11, 0.36), (9, 0.10, 0.40)]:
+            seg = (length / 3.0) * rng.uniform(0.9, 1.1)
+            for s in range(1, 4):
+                pts[mcp + s] = pts[mcp + s - 1] + [sp_x / 3.0, -seg]
+        for mcp in (13, 17):
+            pts[mcp + 1] = pts[mcp] + [0.0, -0.07 * h_scale]
+            pts[mcp + 2] = pts[mcp] + [0.0, 0.04 * h_scale]
+            pts[mcp + 3] = pts[mcp] + [0.0, 0.11 * h_scale]
 
-    if gesture == "ok":
-        contact = 0.5 * (pts[4] + pts[8])
-        pts[4] = contact + rng.normal(0, 0.022, size=3)
-        pts[8] = contact + rng.normal(0, 0.022, size=3)
+    elif gesture == "pouce_leve":
+        # Pouce dressé tout en haut, 4 doigts repliés horizontalement
+        pts[2] = [-0.16 * w_scale, -0.22 * h_scale]
+        pts[3] = [-0.15 * w_scale, -0.37 * h_scale]
+        pts[4] = [-0.14 * w_scale, -0.52 * h_scale]
+        for mcp in (5, 9, 13, 17):
+            pts[mcp + 1] = pts[mcp] + [0.09 * w_scale, -0.02 * h_scale]
+            pts[mcp + 2] = pts[mcp] + [0.03 * w_scale, 0.03 * h_scale]
+            pts[mcp + 3] = pts[mcp] + [-0.04 * w_scale, 0.06 * h_scale]
 
-    # Inclinaison 3D prononcée (angles variés devant la caméra)
-    rx = rng.uniform(-0.55, 0.55)
-    ry = rng.uniform(-0.60, 0.60)
-    rz = rng.uniform(-0.45, 0.45)
-    pts = _rotate_landmarks_3d(pts, rx, ry, rz)
+    elif gesture == "ok":
+        # Pouce et index forment un cercle, 3 autres doigts tendus vers le haut
+        pts[2] = [-0.19 * w_scale, -0.16 * h_scale]
+        pts[3] = [-0.16 * w_scale, -0.26 * h_scale]
+        pts[4] = [-0.11 * w_scale, -0.31 * h_scale]
+        pts[6] = [-0.15 * w_scale, -0.44 * h_scale]
+        pts[7] = [-0.13 * w_scale, -0.37 * h_scale]
+        pts[8] = [-0.11 * w_scale, -0.31 * h_scale]
+        for mcp, sp_x, length in [(9, 0.01, 0.40), (13, 0.05, 0.37), (17, 0.09, 0.31)]:
+            seg = (length / 3.0) * rng.uniform(0.9, 1.1)
+            for s in range(1, 4):
+                pts[mcp + s] = pts[mcp + s - 1] + [sp_x / 3.0, -seg]
 
-    # Bruit réaliste de détection MediaPipe
-    pts += rng.normal(0.0, 0.032, size=pts.shape).astype(np.float32)
+    # Symétrie main gauche / main droite (50% / 50%)
+    if rng.random() < 0.5:
+        pts[:, 0] = -pts[:, 0]
+
+    # Inclinaison naturelle +/- 25 degrés
+    pts = _rotate_2d(pts, rng.uniform(-0.42, 0.42))
+    pts += rng.normal(0.0, 0.018, size=pts.shape).astype(np.float32)
     return pts
 
 
 def build_or_load_dataset(
     raw_dir: str = "data/raw",
     processed_csv: str = "data/processed/hand_landmarks_dataset.csv",
-    samples_per_class: int = 350,
+    samples_per_class: int = 400,
     seed: int = 42,
 ) -> Tuple[np.ndarray, np.ndarray]:
-    """Construit le dataset normalisé (images réelles de data/raw + landmarks 3D)."""
     X_list: List[np.ndarray] = []
     y_list: List[str] = []
 
@@ -204,14 +169,14 @@ def build_or_load_dataset(
     y = np.array(y_list)
 
     Path(processed_csv).parent.mkdir(parents=True, exist_ok=True)
-    cols = [f"lm{i}_{axis}" for i in range(21) for axis in ("x", "y", "z")]
+    cols = [f"lm{i}_{axis}" for i in range(21) for axis in ("x", "y")]
     df = pd.DataFrame(X, columns=cols)
     df["label"] = y
     df.to_csv(processed_csv, index=False)
 
     print(
         f"[DATA] Dataset prêt : {len(X)} échantillons ({real_images_count} images réelles + "
-        f"{len(X) - real_images_count} vecteurs landmarks) | {len(GESTURE_CLASSES)} classes."
+        f"{len(X) - real_images_count} vecteurs landmarks 2D) | {len(GESTURE_CLASSES)} classes."
     )
     return X, y
 
@@ -220,7 +185,6 @@ def train_and_evaluate(
     model_output_path: str = "models/gesture_classifier.joblib",
     results_dir: str = "results",
 ) -> Dict:
-    """Entraîne SVM et Random Forest, compare leurs performances et sauvegarde le meilleur."""
     X, y = build_or_load_dataset()
 
     X_train, X_test, y_train, y_test = train_test_split(
@@ -293,7 +257,7 @@ def train_and_evaluate(
         "model": best_model,
         "model_name": best_name,
         "classes": GESTURE_CLASSES,
-        "feature_dim": 63,
+        "feature_dim": 42,
     }
     joblib.dump(artifact, model_output_path)
 

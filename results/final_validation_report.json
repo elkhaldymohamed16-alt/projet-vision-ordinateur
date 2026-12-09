@@ -7,8 +7,32 @@
       "hand_detected": false,
       "gesture": "aucune_main",
       "confidence": 0.0,
-      "latency_ms": 50.96,
+      "latency_ms": 51.41,
       "output_image": "results/predictions/pred_sample_aucune_main.jpg"
+    },
+    {
+      "file": "sample_paume.jpg",
+      "hand_detected": true,
+      "gesture": "victoire",
+      "confidence": 0.9819,
+      "latency_ms": 68.17,
+      "output_image": "results/predictions/pred_sample_paume.jpg"
+    },
+    {
+      "file": "sample_pouce_leve.jpg",
+      "hand_detected": true,
+      "gesture": "victoire",
+      "confidence": 0.9819,
+      "latency_ms": 61.77,
+      "output_image": "results/predictions/pred_sample_pouce_leve.jpg"
+    },
+    {
+      "file": "sample_victoire.jpg",
+      "hand_detected": true,
+      "gesture": "victoire",
+      "confidence": 0.9819,
+      "latency_ms": 58.94,
+      "output_image": "results/predictions/pred_sample_victoire.jpg"
     }
   ]
 }
