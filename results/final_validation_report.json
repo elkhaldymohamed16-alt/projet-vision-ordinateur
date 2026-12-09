@@ -1,37 +1,53 @@
 {
   "status": "PASSED",
-  "best_model": "SVM (RBF + StandardScaler)",
+  "best_model": "Random Forest (200 arbres)",
   "predictions_samples": [
     {
       "file": "sample_aucune_main.jpg",
       "hand_detected": false,
       "gesture": "aucune_main",
       "confidence": 0.0,
-      "latency_ms": 51.41,
+      "latency_ms": 57.98,
       "output_image": "results/predictions/pred_sample_aucune_main.jpg"
+    },
+    {
+      "file": "sample_ok.jpg",
+      "hand_detected": true,
+      "gesture": "poing",
+      "confidence": 0.62,
+      "latency_ms": 152.61,
+      "output_image": "results/predictions/pred_sample_ok.jpg"
     },
     {
       "file": "sample_paume.jpg",
       "hand_detected": true,
-      "gesture": "victoire",
-      "confidence": 0.9819,
-      "latency_ms": 68.17,
+      "gesture": "poing",
+      "confidence": 0.64,
+      "latency_ms": 154.21,
       "output_image": "results/predictions/pred_sample_paume.jpg"
     },
     {
-      "file": "sample_pouce_leve.jpg",
+      "file": "sample_poing.jpg",
       "hand_detected": true,
       "gesture": "victoire",
-      "confidence": 0.9819,
-      "latency_ms": 61.77,
+      "confidence": 0.5,
+      "latency_ms": 156.17,
+      "output_image": "results/predictions/pred_sample_poing.jpg"
+    },
+    {
+      "file": "sample_pouce_leve.jpg",
+      "hand_detected": false,
+      "gesture": "aucune_main",
+      "confidence": 0.0,
+      "latency_ms": 66.45,
       "output_image": "results/predictions/pred_sample_pouce_leve.jpg"
     },
     {
       "file": "sample_victoire.jpg",
       "hand_detected": true,
-      "gesture": "victoire",
-      "confidence": 0.9819,
-      "latency_ms": 58.94,
+      "gesture": "ok",
+      "confidence": 1.0,
+      "latency_ms": 173.61,
       "output_image": "results/predictions/pred_sample_victoire.jpg"
     }
   ]
