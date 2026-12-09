@@ -1,8 +1,3 @@
-"""
-Phase 3 : Apprentissage / Entraînement (Learning)
-Sujet 1 : Hand Gesture Recognition (Image / Vidéo)
-"""
-
 import json
 import time
 from pathlib import Path
@@ -41,10 +36,24 @@ def _rotate_2d(pts: np.ndarray, theta: float) -> np.ndarray:
     return pts @ rot.T
 
 
-def _generate_anatomical_hand(gesture: str, rng: np.random.Generator) -> np.ndarray:
-    """Génère un squelette 2D réaliste aligné sur les repères MediaPipe Hands."""
-    pts = np.zeros((21, 2), dtype=np.float32)
+def _augment_feature_vector(
+    vec42: np.ndarray, rng: np.random.Generator, n_aug: int = 20
+) -> List[np.ndarray]:
+    """Génère des variations réalistes (rotation légère, bruit capteur, miroir) d'un vecteur 42D."""
+    base_pts = vec42.reshape(21, 2).astype(np.float32)
+    augmented: List[np.ndarray] = []
+    for _ in range(n_aug):
+        pts = base_pts.copy()
+        if rng.random() < 0.35:
+            pts[:, 0] = -pts[:, 0]
+        pts = _rotate_2d(pts, rng.uniform(-0.22, 0.22))
+        pts += rng.normal(0.0, 0.015, size=pts.shape).astype(np.float32)
+        augmented.append(HandFeatureExtractor.normalize_landmarks(pts))
+    return augmented
 
+
+def _generate_anatomical_hand(gesture: str, rng: np.random.Generator) -> np.ndarray:
+    pts = np.zeros((21, 2), dtype=np.float32)
     w_scale = rng.uniform(0.85, 1.15)
     h_scale = rng.uniform(0.85, 1.15)
 
@@ -56,23 +65,15 @@ def _generate_anatomical_hand(gesture: str, rng: np.random.Generator) -> np.ndar
     pts[17] = [0.13 * w_scale, -0.33 * h_scale]
 
     if gesture == "paume":
-        # 5 doigts ouverts et tendus vers le haut
         pts[2] = [-0.23 * w_scale, -0.17 * h_scale]
         pts[3] = [-0.30 * w_scale, -0.27 * h_scale]
         pts[4] = [-0.36 * w_scale, -0.36 * h_scale]
-        specs = [
-            (5, -0.05, 0.36),
-            (9, 0.00, 0.41),
-            (13, 0.04, 0.38),
-            (17, 0.08, 0.31),
-        ]
+        specs = [(5, -0.05, 0.36), (9, 0.00, 0.41), (13, 0.04, 0.38), (17, 0.08, 0.31)]
         for mcp, sp_x, length in specs:
             seg = (length / 3.0) * rng.uniform(0.9, 1.1)
             for s in range(1, 4):
                 pts[mcp + s] = pts[mcp + s - 1] + [sp_x / 3.0, -seg]
-
     elif gesture == "poing":
-        # 4 doigts repliés dans la paume, pouce rabattu devant
         pts[2] = [-0.18 * w_scale, -0.18 * h_scale]
         pts[3] = [-0.10 * w_scale, -0.25 * h_scale]
         pts[4] = [-0.02 * w_scale, -0.24 * h_scale]
@@ -80,9 +81,7 @@ def _generate_anatomical_hand(gesture: str, rng: np.random.Generator) -> np.ndar
             pts[mcp + 1] = pts[mcp] + [0.0, -0.08 * h_scale]
             pts[mcp + 2] = pts[mcp] + [0.0, 0.03 * h_scale]
             pts[mcp + 3] = pts[mcp] + [0.0, 0.11 * h_scale]
-
     elif gesture == "victoire":
-        # Index et majeur levés en V, annulaire et auriculaire repliés
         pts[2] = [-0.16 * w_scale, -0.17 * h_scale]
         pts[3] = [-0.07 * w_scale, -0.24 * h_scale]
         pts[4] = [0.01 * w_scale, -0.22 * h_scale]
@@ -94,9 +93,7 @@ def _generate_anatomical_hand(gesture: str, rng: np.random.Generator) -> np.ndar
             pts[mcp + 1] = pts[mcp] + [0.0, -0.07 * h_scale]
             pts[mcp + 2] = pts[mcp] + [0.0, 0.04 * h_scale]
             pts[mcp + 3] = pts[mcp] + [0.0, 0.11 * h_scale]
-
     elif gesture == "pouce_leve":
-        # Pouce dressé tout en haut, 4 doigts repliés horizontalement
         pts[2] = [-0.16 * w_scale, -0.22 * h_scale]
         pts[3] = [-0.15 * w_scale, -0.37 * h_scale]
         pts[4] = [-0.14 * w_scale, -0.52 * h_scale]
@@ -104,9 +101,7 @@ def _generate_anatomical_hand(gesture: str, rng: np.random.Generator) -> np.ndar
             pts[mcp + 1] = pts[mcp] + [0.09 * w_scale, -0.02 * h_scale]
             pts[mcp + 2] = pts[mcp] + [0.03 * w_scale, 0.03 * h_scale]
             pts[mcp + 3] = pts[mcp] + [-0.04 * w_scale, 0.06 * h_scale]
-
     elif gesture == "ok":
-        # Pouce et index forment un cercle, 3 autres doigts tendus vers le haut
         pts[2] = [-0.19 * w_scale, -0.16 * h_scale]
         pts[3] = [-0.16 * w_scale, -0.26 * h_scale]
         pts[4] = [-0.11 * w_scale, -0.31 * h_scale]
@@ -118,12 +113,9 @@ def _generate_anatomical_hand(gesture: str, rng: np.random.Generator) -> np.ndar
             for s in range(1, 4):
                 pts[mcp + s] = pts[mcp + s - 1] + [sp_x / 3.0, -seg]
 
-    # Symétrie main gauche / main droite (50% / 50%)
     if rng.random() < 0.5:
         pts[:, 0] = -pts[:, 0]
-
-    # Inclinaison naturelle +/- 25 degrés
-    pts = _rotate_2d(pts, rng.uniform(-0.42, 0.42))
+    pts = _rotate_2d(pts, rng.uniform(-0.35, 0.35))
     pts += rng.normal(0.0, 0.018, size=pts.shape).astype(np.float32)
     return pts
 
@@ -131,17 +123,18 @@ def _generate_anatomical_hand(gesture: str, rng: np.random.Generator) -> np.ndar
 def build_or_load_dataset(
     raw_dir: str = "data/raw",
     processed_csv: str = "data/processed/hand_landmarks_dataset.csv",
-    samples_per_class: int = 400,
+    synth_per_class: int = 80,
     seed: int = 42,
-) -> Tuple[np.ndarray, np.ndarray]:
-    X_list: List[np.ndarray] = []
-    y_list: List[str] = []
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Construit les jeux Train/Test à partir des captures réelles augmentées + repères anatomiques."""
+    rng = np.random.default_rng(seed)
+    preprocessor = FramePreprocessor()
+    extractor = HandFeatureExtractor(static_image_mode=True, min_detection_confidence=0.35)
+
+    real_X: List[np.ndarray] = []
+    real_y: List[str] = []
 
     raw_path = Path(raw_dir)
-    preprocessor = FramePreprocessor()
-    extractor = HandFeatureExtractor(static_image_mode=True)
-
-    real_images_count = 0
     for label in GESTURE_CLASSES:
         class_dir = raw_path / label
         if class_dir.exists():
@@ -152,44 +145,78 @@ def build_or_load_dataset(
                         prep = preprocessor.preprocess(img)
                         feats, _ = extractor.extract(prep["rgb"])
                         if feats is not None:
-                            X_list.append(feats)
-                            y_list.append(label)
-                            real_images_count += 1
+                            real_X.append(feats)
+                            real_y.append(label)
     extractor.close()
 
-    rng = np.random.default_rng(seed)
+    synth_X: List[np.ndarray] = []
+    synth_y: List[str] = []
     for label in GESTURE_CLASSES:
-        for _ in range(samples_per_class):
+        for _ in range(synth_per_class):
             raw_lms = _generate_anatomical_hand(label, rng)
-            norm_feats = HandFeatureExtractor.normalize_landmarks(raw_lms)
-            X_list.append(norm_feats)
-            y_list.append(label)
+            synth_X.append(HandFeatureExtractor.normalize_landmarks(raw_lms))
+            synth_y.append(label)
 
-    X = np.vstack(X_list).astype(np.float32)
-    y = np.array(y_list)
+    # Split stratifié AVANT augmentation pour éviter toute fuite de données
+    if len(real_X) >= 10:
+        Xr_tr, Xr_te, yr_tr, yr_te = train_test_split(
+            np.array(real_X, dtype=np.float32),
+            np.array(real_y),
+            test_size=0.25,
+            random_state=seed,
+            stratify=real_y,
+        )
+    else:
+        Xr_tr = np.empty((0, 42), dtype=np.float32)
+        Xr_te = np.empty((0, 42), dtype=np.float32)
+        yr_tr = np.array([], dtype=str)
+        yr_te = np.array([], dtype=str)
 
+    Xs_tr, Xs_te, ys_tr, ys_te = train_test_split(
+        np.array(synth_X, dtype=np.float32),
+        np.array(synth_y),
+        test_size=0.25,
+        random_state=seed,
+        stratify=synth_y,
+    )
+
+    # Augmentation des échantillons réels d'entraînement
+    aug_X_list: List[np.ndarray] = []
+    aug_y_list: List[str] = []
+    for vec, lbl in zip(Xr_tr, yr_tr):
+        aug_X_list.append(vec)
+        aug_y_list.append(lbl)
+        for a_vec in _augment_feature_vector(vec, rng, n_aug=24):
+            aug_X_list.append(a_vec)
+            aug_y_list.append(lbl)
+
+    X_train = np.vstack([Xs_tr] + ([np.array(aug_X_list, dtype=np.float32)] if aug_X_list else []))
+    y_train = np.concatenate([ys_tr, np.array(aug_y_list, dtype=str)])
+
+    X_test = np.vstack([Xs_te] + ([Xr_te] if len(Xr_te) > 0 else []))
+    y_test = np.concatenate([ys_te, yr_te])
+
+    # Sauvegarde CSV complet dans data/processed/
     Path(processed_csv).parent.mkdir(parents=True, exist_ok=True)
+    X_all = np.vstack([X_train, X_test])
+    y_all = np.concatenate([y_train, y_test])
     cols = [f"lm{i}_{axis}" for i in range(21) for axis in ("x", "y")]
-    df = pd.DataFrame(X, columns=cols)
-    df["label"] = y
+    df = pd.DataFrame(X_all, columns=cols)
+    df["label"] = y_all
     df.to_csv(processed_csv, index=False)
 
     print(
-        f"[DATA] Dataset prêt : {len(X)} échantillons ({real_images_count} images réelles + "
-        f"{len(X) - real_images_count} vecteurs landmarks 2D) | {len(GESTURE_CLASSES)} classes."
+        f"[DATA] Dataset prêt : {len(X_all)} échantillons ({len(real_X)} images réelles + "
+        f"augmentation & repères 2D) | Train: {len(X_train)} | Test: {len(X_test)}"
     )
-    return X, y
+    return X_train, X_test, y_train, y_test
 
 
 def train_and_evaluate(
     model_output_path: str = "models/gesture_classifier.joblib",
     results_dir: str = "results",
 ) -> Dict:
-    X, y = build_or_load_dataset()
-
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.20, random_state=42, stratify=y
-    )
+    X_train, X_test, y_train, y_test = build_or_load_dataset()
 
     candidates = {
         "SVM (RBF + StandardScaler)": Pipeline(
@@ -198,7 +225,7 @@ def train_and_evaluate(
                 (
                     "clf",
                     CalibratedClassifierCV(
-                        SVC(kernel="rbf", C=3.0, gamma="scale", random_state=42),
+                        SVC(kernel="rbf", C=5.0, gamma="scale", random_state=42),
                         cv=3,
                     ),
                 ),
@@ -307,7 +334,7 @@ def train_and_evaluate(
     summary = {
         "best_model": best_name,
         "classes": GESTURE_CLASSES,
-        "dataset_size": int(len(X)),
+        "dataset_size": int(len(X_all)),
         "test_size": int(len(X_test)),
         "models_comparison": comparison_results,
         "classification_report": classification_report(

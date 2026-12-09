@@ -35,7 +35,7 @@ class HandFeatureExtractor:
     def __init__(
         self,
         static_image_mode: bool = True,
-        min_detection_confidence: float = 0.5,
+        min_detection_confidence: float = 0.35,
         model_path: str = "models/hand_landmarker.task",
     ) -> None:
         self.static_image_mode = static_image_mode
